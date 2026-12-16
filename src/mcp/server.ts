@@ -52,6 +52,16 @@ export type CreateServerOpts = {
   resolveConfig?: ResolveConfig;
 };
 
+// Only omission should trigger root inference. Keep valid paths verbatim.
+const NON_BLANK = /\S/;
+const PROJECT_ROOT_SCHEMA = { type: "string", pattern: NON_BLANK.source } as const;
+const PROJECT_ROOT_ERROR =
+  "projectRoot must be a non-blank string. Omit it to use the inferred project root.";
+
+function isValidProjectRoot(value: unknown): value is string | undefined {
+  return value === undefined || (typeof value === "string" && NON_BLANK.test(value));
+}
+
 const LINT_TOOL_NAME = "lint_source";
 
 const LINT_TOOL_INPUT_SCHEMA = {
@@ -67,7 +77,7 @@ const LINT_TOOL_INPUT_SCHEMA = {
         "Path used for diagnostics. Absolute paths anchor project-root inference; relative paths are resolved against the server's cwd.",
     },
     projectRoot: {
-      type: "string",
+      ...PROJECT_ROOT_SCHEMA,
       description:
         "Override the inferred project root. Pass this in monorepos when the package containing `filename` is not the workspace root that owns the Tailwind config.",
     },
@@ -89,7 +99,7 @@ const LIST_COMPONENTS_INPUT_SCHEMA = {
   type: "object",
   properties: {
     projectRoot: {
-      type: "string",
+      ...PROJECT_ROOT_SCHEMA,
       description:
         "Optional override for the project root used to locate components.json. In monorepos, point this at the package whose shadcn install you want listed.",
     },
@@ -114,7 +124,7 @@ const APPLY_FIX_INPUT_SCHEMA = {
         "Path used for diagnostics. Absolute paths anchor project-root inference; relative paths are resolved against the server's cwd.",
     },
     projectRoot: {
-      type: "string",
+      ...PROJECT_ROOT_SCHEMA,
       description:
         "Override the inferred project root. Pass this in monorepos when the package containing `filename` is not the workspace root that owns the Tailwind config.",
     },
@@ -131,7 +141,7 @@ const GET_TOKEN_MAP_INPUT_SCHEMA = {
   type: "object",
   properties: {
     projectRoot: {
-      type: "string",
+      ...PROJECT_ROOT_SCHEMA,
       description:
         "Optional override for the project root used to locate tailwind.config or globals.css @theme. In monorepos, point this at the package whose tokens you want listed.",
     },
@@ -197,7 +207,8 @@ async function handleLintSource(rawArgs: unknown, opts: CreateServerOpts) {
       "lint_source requires { source: string, filename: string, projectRoot?: string }",
     );
   }
-  const projectRoot = typeof args.projectRoot === "string" ? args.projectRoot : undefined;
+  const projectRoot = args.projectRoot;
+  if (!isValidProjectRoot(projectRoot)) return errorResult(PROJECT_ROOT_ERROR);
 
   let theme: ResolvedTheme;
   try {
@@ -248,7 +259,8 @@ async function handleLintSource(rawArgs: unknown, opts: CreateServerOpts) {
 
 async function handleListComponents(rawArgs: unknown, opts: CreateServerOpts) {
   const args = rawArgs as { projectRoot?: unknown } | undefined;
-  const projectRoot = typeof args?.projectRoot === "string" ? args.projectRoot : undefined;
+  const projectRoot = args?.projectRoot;
+  if (!isValidProjectRoot(projectRoot)) return errorResult(PROJECT_ROOT_ERROR);
 
   // Without a resolver mounted, list_components answers cleanly with
   // an empty array rather than failing — a server that doesn't care
@@ -279,7 +291,8 @@ async function handleListComponents(rawArgs: unknown, opts: CreateServerOpts) {
 
 async function handleGetTokenMap(rawArgs: unknown, opts: CreateServerOpts) {
   const args = rawArgs as { projectRoot?: unknown } | undefined;
-  const projectRoot = typeof args?.projectRoot === "string" ? args.projectRoot : undefined;
+  const projectRoot = args?.projectRoot;
+  if (!isValidProjectRoot(projectRoot)) return errorResult(PROJECT_ROOT_ERROR);
 
   // get_token_map is a discovery query — "are there tokens here?" If the
   // project doesn't have a tailwind config the AI should fall through to
@@ -314,7 +327,8 @@ async function handleApplyFix(rawArgs: unknown, opts: CreateServerOpts) {
       "apply_fix requires { source: string, filename: string, projectRoot?: string }",
     );
   }
-  const projectRoot = typeof args.projectRoot === "string" ? args.projectRoot : undefined;
+  const projectRoot = args.projectRoot;
+  if (!isValidProjectRoot(projectRoot)) return errorResult(PROJECT_ROOT_ERROR);
 
   // Same theme/shadcn/config resolution as handleLintSource. apply_fix is
   // lint_source plus a server-side rewrite, so we mirror the same posture

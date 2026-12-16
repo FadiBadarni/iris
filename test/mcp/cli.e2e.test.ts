@@ -48,6 +48,25 @@ describe("iris-mcp stdio CLI (e2e)", () => {
     expect(parsed.violations[0].suggestion.replacement).toBe("bg-brand-salmon");
   });
 
+  test("apply_fix never silently rewrites against the default theme for a malformed root", async () => {
+    // Both projects define #fa8072 but give it different names.
+    const other = resolve(here, "..", "fixtures", "v3-monorepo-preset");
+    const fix = (args: { projectRoot?: unknown }) =>
+      client.callTool({
+        name: "apply_fix",
+        arguments: { source: '<div className="bg-[#fa8072]" />', filename: "Hero.tsx", ...args },
+      });
+    const original = { source: '<div className="bg-brand-salmon" />', applied: 1 };
+    const alternate = { source: '<div className="bg-accent" />', applied: 1 };
+    expect((await fix({})).structuredContent).toMatchObject(original);
+    expect((await fix({ projectRoot: other })).structuredContent).toMatchObject(alternate);
+    const invalid = await fix({ projectRoot: { path: other } });
+    expect(invalid.isError).toBe(true);
+    expect(invalid.structuredContent).not.toHaveProperty("source");
+    expect((await fix({ projectRoot: other })).structuredContent).toMatchObject(alternate);
+    expect((await fix({})).structuredContent).toMatchObject(original);
+  });
+
   test("lint_source returns isError when projectRoot has no Tailwind project", async () => {
     // Explicit projectRoot points the resolver at a directory without a
     // Tailwind config, so parseTheme throws and the server surfaces it.
