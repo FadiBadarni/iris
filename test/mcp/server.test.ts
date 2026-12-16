@@ -1,7 +1,11 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { describe, expect, test } from "vitest";
-import { type ResolveShadcn, createIrisMcpServer } from "../../src/mcp/server.js";
+import { describe, expect, test, vi } from "vitest";
+import {
+  type ResolveShadcn,
+  type ResolveTheme,
+  createIrisMcpServer,
+} from "../../src/mcp/server.js";
 import type { ShadcnState } from "../../src/shadcn/types.js";
 import type { ResolvedTheme, TokenEntry } from "../../src/theme/types.js";
 
@@ -26,7 +30,7 @@ function fakeTheme(entries: Array<Pick<TokenEntry, "name" | "value" | "type">>):
 }
 
 async function pairedClient(
-  theme: ResolvedTheme | (() => Promise<never>),
+  theme: ResolvedTheme | ResolveTheme,
   resolveShadcn?: ResolveShadcn,
 ): Promise<{
   client: Client;
@@ -51,6 +55,62 @@ async function pairedClient(
     },
   };
 }
+
+describe("optional projectRoot", () => {
+  const file = { source: "<div />", filename: "Hero.tsx" };
+  const cases = [
+    { name: "lint_source", args: file },
+    { name: "apply_fix", args: file },
+    { name: "list_components", args: {} },
+    { name: "get_token_map", args: {} },
+  ];
+  test.each(cases)(
+    "$name rejects invalid roots before resolving a project",
+    async ({ name, args }) => {
+      const resolveTheme = vi.fn(async () => fakeTheme([]));
+      const resolveShadcn = vi.fn(async () => undefined);
+      const { client, cleanup } = await pairedClient(resolveTheme, resolveShadcn);
+      try {
+        for (const projectRoot of [{ path: "second" }, ["second"], null, 0, false, "", " \t\n"]) {
+          const result = await client.callTool({ name, arguments: { ...args, projectRoot } });
+          expect(result.isError, JSON.stringify(projectRoot)).toBe(true);
+          const message = expect.stringMatching(/projectRoot.*non-blank string/i);
+          expect(result.structuredContent).toEqual({ error: message });
+          expect(result.content).toEqual([{ type: "text", text: message }]);
+        }
+        expect(resolveTheme).not.toHaveBeenCalled();
+        expect(resolveShadcn).not.toHaveBeenCalled();
+
+        const projectRoot = " ./a path with spaces ";
+        const valid = await client.callTool({ name, arguments: { ...args, projectRoot } });
+        expect(valid.isError).toBeFalsy();
+        const resolver = name === "list_components" ? resolveShadcn : resolveTheme;
+        expect(resolver).toHaveBeenCalledWith(
+          "filename" in args ? args.filename : undefined,
+          projectRoot,
+        );
+      } finally {
+        await cleanup();
+      }
+    },
+  );
+
+  test("tools/list advertises a non-blank string for projectRoot", async () => {
+    const { client, cleanup } = await pairedClient(fakeTheme([]));
+    try {
+      const { tools } = await client.listTools();
+      for (const { name } of cases) {
+        const tool = tools.find((entry) => entry.name === name);
+        expect(tool?.inputSchema.properties?.projectRoot).toMatchObject({
+          type: "string",
+          pattern: "\\S",
+        });
+      }
+    } finally {
+      await cleanup();
+    }
+  });
+});
 
 describe("iris MCP server", () => {
   test("lists lint_source as a tool", async () => {
