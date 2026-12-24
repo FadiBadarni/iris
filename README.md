@@ -136,7 +136,7 @@ The example skill at [`examples/claude-code/iris.skill.md`](examples/claude-code
 - `list_components(projectRoot?) → { components: ShadcnComponent[] }` — the project's installed shadcn/ui components, each with `{ name, filePath, importPath }`. Lets the AI discover what's already imported and reach for it instead of generating a fresh `<Button>`.
 - `get_token_map(projectRoot?) → { tokens: TokenEntry[] }` — every resolved Tailwind token, each with `{ name, value, type, source, file }`. Call before generating Tailwind classes so the AI reaches for project tokens instead of arbitrary values.
 
-Claude Code — `~/.claude/mcp.json` or `.claude/mcp.json`:
+Claude Code — `.mcp.json` in the project root:
 
 ```json
 {
