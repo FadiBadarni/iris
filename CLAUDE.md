@@ -2,10 +2,6 @@
 
 An open-source MCP server + CLI for Next.js + Tailwind CSS projects that grounds AI coding assistants (Claude Code, Cursor, Windsurf, Zed) in the project's actual design system. Iris ensures generated UI code uses your tokens, your components, and your scale — not improvised hex values, off-scale spacing, or a fresh `<Button>` when shadcn already gave you one.
 
-> **Scope refined 2026-05-06** after a four-way debate (Codex, Gemini, Sonnet, Opus) followed by a 4-point competitive audit. Phase 3 (taste learning) cut from v1, Phase 2 (visual QA) deferred and scoped down, Phase 1 reframed as the entire shippable product. **Audit verdict: SHIP** — 0 of 4 audits killed iris; 1 wounded it (mitigated by wrapping rather than rebuilding the lint engine). Full artifacts in [.debate/iris-evaluation/](.debate/iris-evaluation/).
->
-> **Audit-driven shifts:** (1) **Wrap `eslint-plugin-tailwindcss`** as the lint backend — don't reimplement (1.58M weekly downloads, mature). Add what it lacks: full Tailwind v4 support, AI-loop integration, semantic rewriting, allowlist. (2) **Real competitor: Fragments (usefragments.com)** — already ships an MCP server feeding tokens to AI assistants. **Mitigation:** Fragments Cloud is waitlist-only, framework-agnostic with their own Base UI components, no Tailwind-native config parsing. iris owns the **Tailwind + shadcn-first + indie/small-team Claude Code** corner. (3) **Speed pressure: ship v0.1 within 2–3 weeks** before Fragments Cloud GAs or another player closes the namespace.
-
 ## What it does (v1.0 scope)
 
 ### v0.1 — `npx iris lint` (CLI)
@@ -63,19 +59,6 @@ An open-source MCP server + CLI for Next.js + Tailwind CSS projects that grounds
 - Ship `npx iris lint` standalone first — proves the parser works on real codebases before layering AI integration
 - Trust collapses on first false positive — the arbitrary-value allowlist must ship from day one
 
-## Pre-build gate — COMPLETED 2026-05-06 ✅
-
-Four-point competitive audit ran. Results:
-
-| # | Target | Verdict |
-|---|---|---|
-| 1 | `@takazudo/zudo-design-token-lint` | **No threat** — 0 stars, no AI integration, opposite design intent |
-| 2 | `eslint-plugin-tailwindcss` | **Wounds, doesn't kill** — covers ~50–60% of detection. Wrap, don't rebuild |
-| 3 | Buoy + Fragments | Buoy adjacent (post-merge CI cop, no LLMs); **Fragments is the real competitor** but Cloud is waitlist-only and framework-agnostic |
-| 4 | Claude Code + MCP registries | **Empty** — official MCP registry has zero tailwind/design-token hits |
-
-**0 / 4 audits killed iris. SHIP.** Full audit at [.debate/iris-evaluation/AUDIT-SYNTHESIS.md](.debate/iris-evaluation/AUDIT-SYNTHESIS.md).
-
 ## Competitive positioning
 
 **The wedge that's open:** Tailwind-native + shadcn-first + indie/small-team Claude Code plugin.
@@ -98,4 +81,4 @@ Four-point competitive audit ran. Results:
 - **Pre-write hook timing** — must return feedback fast enough not to slow generation; budget < 200ms per file
 
 ## Current status
-**Audit complete, build cleared.** Ready to start v0.1 — `npx iris lint` wrapping `eslint-plugin-tailwindcss` with v4 parser, allowlist, and semantic rewriting. Target: v0.1 ships within 1 week.
+v0.5.2 is on npm. The README lists what shipped in each version.
