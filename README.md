@@ -4,6 +4,9 @@
 [![license](https://img.shields.io/npm/l/iris-cc)](LICENSE)
 [![node](https://img.shields.io/node/v/iris-cc?logo=node.js)](package.json)
 
+> [!NOTE]
+> Built in May 2026. The Claude Code hook needs a `tailwind.config` file, so on Tailwind 4 add a `tailwind.config.ts` with `export default {}`. For new Tailwind 4 projects, use [@shadcn/lint](https://github.com/shadcn-ui/lint), released in September 2026.
+
 > **Status: v0.5.2 is on npm (`iris-cc`). Five surfaces ship: `npx iris lint` CLI, programmatic `lintSource` API, `iris-hook` (Claude Code PreToolUse with persistent `iris-daemon` for sub-200ms warm calls), `iris-mcp` (four MCP tools), and an `iris.config.ts` for user customization.**
 
 Claude Code writes `bg-[#f3f4f6]` when your theme defines `bg-muted`. It picks `p-[13px]` instead of the spacing scale you spent two days defining. It generates a fresh `<Button>` even though `shadcn add button` is already in your tree. You catch some of this in PR review. Most of it ships.
